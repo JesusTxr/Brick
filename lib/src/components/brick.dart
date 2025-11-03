@@ -1,6 +1,7 @@
 import 'package:flame/collisions.dart';
 import 'package:flame/components.dart';
 import 'package:flutter/material.dart';
+import 'package:flame_audio/flame_audio.dart';
 
 import '../brick_breaker.dart';
 import '../config.dart';
@@ -26,7 +27,8 @@ class Brick extends RectangleComponent
   ) {
     super.onCollisionStart(intersectionPoints, other);
     removeFromParent();
-    game.score.value++;                                         // Add this line
+    game.score.value++;
+    FlameAudio.play('break.wav');
 
     if (game.world.children.query<Brick>().length == 1) {
       game.playState = PlayState.won;

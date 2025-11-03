@@ -2,10 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 
 class OverlayScreen extends StatelessWidget {
-  const OverlayScreen({super.key, required this.title, required this.subtitle});
+  const OverlayScreen(
+      {super.key,
+      required this.title,
+      required this.subtitle,
+      this.child});
 
   final String title;
   final String subtitle;
+  final Widget? child;
 
   @override
   Widget build(BuildContext context) {
@@ -24,6 +29,10 @@ class OverlayScreen extends StatelessWidget {
               .fadeIn(duration: 1.seconds)
               .then()
               .fadeOut(duration: 1.seconds),
+          if (child != null) ...[
+            const SizedBox(height: 32),
+            child!,
+          ]
         ],
       ),
     );

@@ -6,6 +6,7 @@ import 'package:flame/events.dart';
 import 'package:flame/game.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flame_audio/flame_audio.dart';
 
 import 'components/components.dart';
 import 'config.dart';
@@ -14,7 +15,7 @@ enum PlayState { welcome, playing, gameOver, won }
 
 class BrickBreaker extends FlameGame
     with HasCollisionDetection, KeyboardEvents, TapCallbacks {
-  BrickBreaker()
+  BrickBreaker({required this.onNewHighScore})
     : super(
         camera: CameraComponent.withFixedResolution(
           width: gameWidth,
@@ -22,7 +23,9 @@ class BrickBreaker extends FlameGame
         ),
       );
 
-  final ValueNotifier<int> score = ValueNotifier(0);            // Add this line
+  final void Function(int) onNewHighScore;
+
+  final ValueNotifier<int> score = ValueNotifier(0);
   final rand = math.Random();
   double get width => size.x;
   double get height => size.y;
@@ -31,15 +34,26 @@ class BrickBreaker extends FlameGame
   PlayState get playState => _playState;
   set playState(PlayState playState) {
     _playState = playState;
+    // Remove all overlays first
+    overlays.removeAll([
+      PlayState.welcome.name,
+      PlayState.gameOver.name,
+      PlayState.won.name,
+    ]);
+
     switch (playState) {
       case PlayState.welcome:
+        overlays.add(PlayState.welcome.name);
+        break;
       case PlayState.gameOver:
       case PlayState.won:
         overlays.add(playState.name);
+        onNewHighScore(score.value);
+        FlameAudio.bgm.stop();
+        break;
       case PlayState.playing:
-        overlays.remove(PlayState.welcome.name);
-        overlays.remove(PlayState.gameOver.name);
-        overlays.remove(PlayState.won.name);
+        // No overlay for playing state
+        break;
     }
   }
 
@@ -48,6 +62,12 @@ class BrickBreaker extends FlameGame
     super.onLoad();
 
     camera.viewfinder.anchor = Anchor.topLeft;
+
+    await FlameAudio.audioCache.loadAll([
+      'background.mp3',
+      'hit.wav',
+      'break.wav',
+    ]);
 
     world.add(PlayArea());
 
@@ -62,7 +82,9 @@ class BrickBreaker extends FlameGame
     world.removeAll(world.children.query<Brick>());
 
     playState = PlayState.playing;
-    score.value = 0;                                            // Add this line
+    score.value = 0;
+
+    FlameAudio.bgm.play('background.mp3');
 
     world.add(
       Ball(
@@ -98,12 +120,6 @@ class BrickBreaker extends FlameGame
   }
 
   @override
-  void onTapDown(TapDownEvent event) {
-    super.onTapDown(event);
-    startGame();
-  }
-
-  @override
   KeyEventResult onKeyEvent(
     KeyEvent event,
     Set<LogicalKeyboardKey> keysPressed,
@@ -126,4 +142,12 @@ class BrickBreaker extends FlameGame
 
   @override
   Color backgroundColor() => const Color(0xfff2e8cf);
+
+  void resetGame() {
+    world.removeAll(world.children.query<Ball>());
+    world.removeAll(world.children.query<Bat>());
+    world.removeAll(world.children.query<Brick>());
+    FlameAudio.bgm.stop();
+    playState = PlayState.welcome;
+  }
 }
